@@ -1,0 +1,35 @@
+# FastAPI & Web
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.18
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+
+# MQTT
+paho-mqtt==2.1.0
+
+# Database
+sqlalchemy==2.0.36
+asyncpg==0.30.0
+alembic==1.14.0
+
+# Redis
+redis==5.2.1
+
+# HTTP Client
+httpx==0.28.1
+
+# Pydantic
+pydantic==2.10.3
+pydantic-settings==2.7.0
+
+# WebSocket
+websockets==14.1
+
+# Object Storage (MinIO/S3)
+boto3==1.35.86
+
+# Utilities
+python-dotenv==1.0.1
+loguru==0.7.3
+uuid6==2024.7.10
