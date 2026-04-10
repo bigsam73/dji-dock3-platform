@@ -66,6 +66,14 @@ services:
       - minio_data:/data
     command: server /data --console-address ":9001"
 
+  # WebODM (self-hosted drone mapping engine)
+  # NOTE: WebODM is typically installed separately due to its complexity.
+  # If you already have a WebODM server running, just configure WEBODM_URL below.
+  # For a local setup, you can use the official WebODM docker installation:
+  #   git clone https://github.com/OpenDroneMap/WebODM --config core.autocrlf=input
+  #   cd WebODM && ./webodm.sh start
+  # Then set WEBODM_URL to http://host.docker.internal:8000 (or your WebODM host)
+
   # Backend (FastAPI)
   backend:
     build:
@@ -84,8 +92,15 @@ services:
       S3_SECRET_KEY: minioadmin
       S3_BUCKET_NAME: dji-media
       APP_ENV: production
+      # WebODM connection (point to your self-hosted WebODM instance)
+      WEBODM_URL: ${WEBODM_URL:-http://host.docker.internal:8001}
+      WEBODM_USERNAME: ${WEBODM_USERNAME:-admin}
+      WEBODM_PASSWORD: ${WEBODM_PASSWORD:-admin}
+      WEBODM_AUTO_PROCESS: ${WEBODM_AUTO_PROCESS:-true}
     ports:
       - "8000:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       postgres:
         condition: service_healthy

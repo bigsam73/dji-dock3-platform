@@ -18,6 +18,7 @@ from app.models.waypoint import FlightMission
 from app.models.media import MediaFile, MediaType
 from app.mqtt.client import mqtt_client
 from app.websocket.manager import ws_manager
+from app.services.webodm_pipeline import auto_process_mission
 
 
 def handle_events(device_sn: str, payload: dict, topic: str):
@@ -87,6 +88,13 @@ def _handle_flight_progress(device_sn: str, data: dict):
         asyncio.ensure_future,
         _update_mission_progress(flight_id, status, percent, result),
     )
+
+    # Auto-trigger WebODM processing when mission completes successfully
+    if status == "ok" and flight_id:
+        asyncio.get_event_loop().call_soon_threadsafe(
+            asyncio.ensure_future,
+            _trigger_auto_processing(flight_id, device_sn),
+        )
 
 
 def _handle_file_upload(device_sn: str, data: dict):
@@ -166,7 +174,21 @@ async def _save_media_record(device_sn: str, file_info: dict):
 
     file_name = file_info.get("name", "unknown")
     file_path = file_info.get("path", "")
+    object_key = file_info.get("object_key", file_path)
     file_size = file_info.get("size", 0)
+
+    # Extract metadata from DJI Cloud API callback
+    ext_info = file_info.get("ext", {})
+    flight_id = ext_info.get("flight_id", "")
+    metadata = file_info.get("metadata", {})
+    latitude = None
+    longitude = None
+    altitude = None
+    if metadata:
+        shoot_pos = metadata.get("shoot_position", {})
+        latitude = shoot_pos.get("lat")
+        longitude = shoot_pos.get("lng")
+        altitude = metadata.get("absolute_altitude")
 
     # Determine media type from extension
     ext = file_name.rsplit(".", 1)[-1].lower() if "." in file_name else ""
@@ -181,12 +203,40 @@ async def _save_media_record(device_sn: str, file_info: dict):
         media = MediaFile(
             file_id=str(uuid.uuid4()),
             file_name=file_name,
-            file_path=file_path,
+            file_path=object_key or file_path,
             media_type=media_type,
             file_size=file_size,
             drone_sn=device_sn,
+            mission_id=flight_id or None,
+            latitude=latitude,
+            longitude=longitude,
+            altitude=altitude,
             is_uploaded=True,
             upload_progress=100,
+            exif_data=metadata or None,
         )
         session.add(media)
         await session.commit()
+
+
+async def _trigger_auto_processing(flight_id: str, device_sn: str):
+    """Trigger auto WebODM processing after mission completes.
+
+    Waits a short delay to allow remaining file uploads to finish,
+    then triggers the auto_process_mission pipeline.
+    """
+    # Wait for media uploads to settle (files may still be uploading after mission "ok")
+    await asyncio.sleep(30)
+
+    try:
+        # Look up the mission to find the mission_id
+        async with async_session() as session:
+            result = await session.execute(
+                select(FlightMission).where(FlightMission.flight_id == flight_id)
+            )
+            mission = result.scalar_one_or_none()
+            mission_id = mission.mission_id if mission else flight_id
+
+        await auto_process_mission(mission_id, drone_sn=device_sn)
+    except Exception as e:
+        logger.error("Auto-processing trigger failed for flight {}: {}", flight_id, e)

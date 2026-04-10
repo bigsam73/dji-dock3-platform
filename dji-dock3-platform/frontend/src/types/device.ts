@@ -88,6 +88,51 @@ export interface MediaFile {
   created_at: string | null;
 }
 
+/** WebODM Processing types */
+export interface ProcessingTask {
+  task_id: string;
+  name: string;
+  mission_id: string | null;
+  status: "pending" | "downloading" | "uploading" | "queued" | "processing" | "completed" | "failed" | "cancelled";
+  progress: number;
+  last_error: string | null;
+  webodm_project_id: number | null;
+  webodm_task_id: string | null;
+  processing_options: Array<{ name: string; value: string | number }> | null;
+  auto_triggered: boolean;
+  image_count: number;
+  images_uploaded: number;
+  drone_sn: string | null;
+  dock_sn: string | null;
+  available_assets: string[] | null;
+  orthophoto_url: string | null;
+  pointcloud_url: string | null;
+  model_3d_url: string | null;
+  dsm_url: string | null;
+  dtm_url: string | null;
+  report_url: string | null;
+  processing_time_ms: number | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface WebODMStatus {
+  connected: boolean;
+  url: string;
+  version: string | null;
+  processing_nodes: number;
+  active_tasks: number;
+}
+
+export interface ProcessingNode {
+  id: number;
+  hostname: string;
+  port: number;
+  label: string;
+  queue_count: number;
+  online: boolean;
+}
+
 /** WebSocket message types */
 export interface WSMessage {
   type: "osd" | "device_status" | "event" | "service_reply" | "state";

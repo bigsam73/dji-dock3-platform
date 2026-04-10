@@ -1,7 +1,7 @@
 /** API client for DJI Dock3 platform backend. */
 
 import axios from "axios";
-import type { Device, DeviceOSD, DockState, Mission, MediaFile } from "../types/device";
+import type { Device, DeviceOSD, DockState, Mission, MediaFile, ProcessingTask, WebODMStatus, ProcessingNode } from "../types/device";
 
 const api = axios.create({
   baseURL: "/api/v1",
@@ -158,6 +158,81 @@ export async function takePhoto(dockSn: string) {
 export async function getMedia(params?: { mission_id?: string; drone_sn?: string; limit?: number; offset?: number }) {
   const { data } = await api.get("/media", { params });
   return data as { total: number; files: MediaFile[] };
+}
+
+// ---- WebODM Processing ----
+
+export async function getWebODMStatus(): Promise<WebODMStatus> {
+  const { data } = await api.get("/webodm/status");
+  return data;
+}
+
+export async function getProcessingNodes(): Promise<ProcessingNode[]> {
+  const { data } = await api.get("/webodm/nodes");
+  return data;
+}
+
+export async function getProcessingOptions(): Promise<Array<{ name: string; help: string; type: string; value: string; domain: string[] }>> {
+  const { data } = await api.get("/webodm/options");
+  return data;
+}
+
+export async function getProcessingTasks(params?: {
+  limit?: number;
+  offset?: number;
+  mission_id?: string;
+}): Promise<{ total: number; tasks: ProcessingTask[] }> {
+  const { data } = await api.get("/webodm/tasks", { params });
+  return data;
+}
+
+export async function getProcessingTask(taskId: string): Promise<ProcessingTask> {
+  const { data } = await api.get(`/webodm/tasks/${taskId}`);
+  return data;
+}
+
+export async function createProcessingTask(payload: {
+  name: string;
+  mission_id?: string;
+  file_ids?: string[];
+  options?: Array<{ name: string; value: string | number | boolean }>;
+}): Promise<ProcessingTask> {
+  const { data } = await api.post("/webodm/tasks", payload);
+  return data;
+}
+
+export async function cancelProcessingTask(taskId: string) {
+  const { data } = await api.post(`/webodm/tasks/${taskId}/cancel`);
+  return data;
+}
+
+export async function retryProcessingTask(taskId: string, options?: Array<{ name: string; value: string | number | boolean }>) {
+  const { data } = await api.post(`/webodm/tasks/${taskId}/retry`, options ? { options } : {});
+  return data;
+}
+
+export async function deleteProcessingTask(taskId: string) {
+  const { data } = await api.delete(`/webodm/tasks/${taskId}`);
+  return data;
+}
+
+export async function getProcessingLogs(taskId: string, line: number = 0): Promise<{ lines: string[]; next_line: number }> {
+  const { data } = await api.get(`/webodm/tasks/${taskId}/logs`, { params: { line } });
+  return data;
+}
+
+export async function getTaskAssets(taskId: string): Promise<{ assets: string[] }> {
+  const { data } = await api.get(`/webodm/tasks/${taskId}/assets`);
+  return data;
+}
+
+export function getAssetDownloadUrl(taskId: string, assetName: string): string {
+  return `/api/v1/webodm/tasks/${taskId}/download/${assetName}`;
+}
+
+export async function getTileInfo(taskId: string, layer: string = "orthophoto"): Promise<{ tile_url: string; tile_json: Record<string, unknown> }> {
+  const { data } = await api.get(`/webodm/tasks/${taskId}/tiles/${layer}`);
+  return data;
 }
 
 export default api;

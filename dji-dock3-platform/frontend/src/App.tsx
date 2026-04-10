@@ -8,6 +8,7 @@ import {
   PictureOutlined,
   ControlOutlined,
   ApiOutlined,
+  CloudServerOutlined,
 } from "@ant-design/icons";
 import { wsService } from "./services/websocket";
 import { useDeviceStore } from "./stores/deviceStore";
@@ -17,6 +18,7 @@ import MissionsPage from "./pages/MissionsPage";
 import LivestreamPage from "./pages/LivestreamPage";
 import MediaPage from "./pages/MediaPage";
 import ControlPage from "./pages/ControlPage";
+import ProcessingPage from "./pages/ProcessingPage";
 
 const { Header, Sider, Content } = Layout;
 
@@ -44,6 +46,7 @@ export default function App() {
     { key: "/missions", icon: <RocketOutlined />, label: <Link to="/missions">Missions</Link> },
     { key: "/livestream", icon: <VideoCameraOutlined />, label: <Link to="/livestream">Livestream</Link> },
     { key: "/media", icon: <PictureOutlined />, label: <Link to="/media">Media</Link> },
+    { key: "/processing", icon: <CloudServerOutlined />, label: <Link to="/processing">Processing</Link> },
     { key: "/control", icon: <ControlOutlined />, label: <Link to="/control">Control</Link> },
   ];
 
@@ -95,6 +98,7 @@ export default function App() {
             <Route path="/missions" element={<MissionsPage />} />
             <Route path="/livestream" element={<LivestreamPage />} />
             <Route path="/media" element={<MediaPage />} />
+            <Route path="/processing" element={<ProcessingPage />} />
             <Route path="/control" element={<ControlPage />} />
           </Routes>
         </Content>

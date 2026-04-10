@@ -38,6 +38,13 @@ class Settings(BaseSettings):
     dji_app_key: str = ""
     dji_app_license: str = ""
 
+    # WebODM
+    webodm_url: str = "http://localhost:8001"
+    webodm_username: str = "admin"
+    webodm_password: str = "admin"
+    webodm_auto_process: bool = True  # Auto-trigger processing on mission completion
+    webodm_default_options: str = "[]"  # JSON string of default processing options
+
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 
 
